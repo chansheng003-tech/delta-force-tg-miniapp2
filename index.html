@@ -36,7 +36,7 @@
 <div class="overlay" id="overlay"><section class="panel"><div class="panelTop"><h2 id="panelTitle">管理资料</h2><button class="close" id="closeBtn" aria-label="关闭">×</button></div><div id="adminContent"></div></section></div>
 <script>
 // 配置好 Supabase 后，把下方两个值替换成项目自己的 URL 和 Publishable key。
-const SUPABASE_URL = "https://chansheng003-tech.github.io/delta-force-tg-miniapp2/";
+const SUPABASE_URL = "https://jfxgynkpmomqlspyorbq.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_evyFZddWR8e_gExAJGrt1A_iwOiIibE";
 const ADMIN_EMAIL = "2760958138@qq.com"; // 与 supabase-setup.sql 中设置的管理员邮箱一致
 const TABLE = "escort_profiles", BUCKET = "escort-photos";
@@ -84,12 +84,12 @@ async function handleAuthRedirect(){
   const code=params.get("error_code");
   if(code){
     history.replaceState(null,"",location.pathname+location.search);
-    if(code==="otp_expired")showNotice("邀请链接已过期或已使用。请先修正 Supabase 的 URL Configuration，再从用户列表重新发送邀请邮件。");
+    if(code==="otp_expired")showNotice("邮件链接已过期或已使用。请先检查 Supabase 的 URL Configuration，再从用户详情重新发送一封新邮件。");
     else showNotice("邮箱验证没有完成："+(params.get("error_description")||code));
     return;
   }
   const token=params.get("access_token"),type=params.get("type");
-  if(!token||type!=="invite")return;
+  if(!token||!["invite","recovery","magiclink"].includes(type))return;
   history.replaceState(null,"",location.pathname+location.search);
   if(!configured()){showNotice("邀请已打开，但网页还没有填入 Supabase 配置。先配置并发布 index.html，再重新发送邀请。");return}
   accessToken=token;
@@ -97,13 +97,13 @@ async function handleAuthRedirect(){
     const user=await request("/auth/v1/user",{auth:true});
     const email=String(user.email||"").toLowerCase();
     if(email!==ADMIN_EMAIL.toLowerCase())throw new Error("这个邀请邮箱与网页设置的管理员邮箱不一致");
-    signedEmail=email;renderInvitePassword(email);
+    signedEmail=email;renderAuthPassword(email,type);
   }catch(e){accessToken="";signedEmail="";showNotice("邀请验证失败："+e.message+"。请重新发送邀请邮件后再试。")}
 }
-function renderInvitePassword(email){
+function renderAuthPassword(email,type){
   $("overlay").classList.add("show");$("panelTitle").textContent="设置管理员密码";
-  $("adminContent").innerHTML=`<p class="hint">已验证管理员邮箱：${esc(email)}。设置一个新密码，之后用这个邮箱和密码登录管理页。</p><form id="invitePasswordForm"><div class="field"><label>新密码（至少 8 位）</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div><div class="field"><label>再输一次</label><input name="confirm" type="password" minlength="8" required autocomplete="new-password"></div><button class="primary wide" id="setPasswordBtn">设置密码并进入管理</button><p class="hint" id="inviteError"></p></form>`;
-  $("invitePasswordForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),password=String(fd.get("password")),confirmPassword=String(fd.get("confirm")),err=$("inviteError"),btn=$("setPasswordBtn");if(password!==confirmPassword){err.textContent="两次输入的密码不一致";return}btn.disabled=true;err.textContent="正在设置密码…";try{await request("/auth/v1/user",{method:"PUT",auth:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});history.replaceState(null,"",location.pathname+location.search);renderAdmin();toast("管理员密码已设置") }catch(ex){err.textContent="设置失败："+ex.message;btn.disabled=false}};
+  $("adminContent").innerHTML=`<p class="hint">邮箱验证成功：${esc(email)}。设置一个新密码，之后用这个邮箱和密码登录管理页。</p><form id="invitePasswordForm"><div class="field"><label>新密码（至少 8 位）</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div><div class="field"><label>再输一次</label><input name="confirm" type="password" minlength="8" required autocomplete="new-password"></div><button class="primary wide" id="setPasswordBtn">设置密码并进入管理</button><p class="hint" id="inviteError"></p></form>`;
+  $("invitePasswordForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),password=String(fd.get("password")),confirmPassword=String(fd.get("confirm")),err=$("inviteError"),btn=$("setPasswordBtn");if(password!==confirmPassword){err.textContent="两次输入的密码不一致";return}btn.disabled=true;err.textContent="正在设置密码…";try{await request("/auth/v1/user",{method:"PUT",auth:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});history.replaceState(null,"",location.pathname+location.search);renderAdmin();toast(type==="magiclink"?"已登录并设置管理员密码":"管理员密码已更新") }catch(ex){err.textContent="设置失败："+ex.message;btn.disabled=false}};
 }
 function renderLogin(){
   $("panelTitle").textContent="管理员登录";
