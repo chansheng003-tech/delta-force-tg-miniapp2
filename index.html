@@ -44,7 +44,6 @@
 // 配置好 Supabase 后，把下方两个值替换成项目自己的 URL 和 Publishable key。
 const SUPABASE_URL = "https://jfxgynkpmomqlspyorbq.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_evyFZddWR8e_gExAJGrt1A_iwOiIibE";
-const ADMIN_EMAIL = "2760958138@qq.com"; // 与 supabase-setup.sql 中设置的管理员邮箱一致
 const TABLE = "escort_profiles", SETTINGS_TABLE = "app_settings", BUCKET = "escort-photos";
 let profiles = [], accessToken = "", signedEmail = "", editId = "", imageFiles = [], imagePreviewUrls = [], activeProfileId = "", contactTelegramUsername = "", currentTab="home";
 let favoriteIds=new Set();try{favoriteIds=new Set(JSON.parse(localStorage.getItem("bhf-favorites")||"[]"))}catch{}
@@ -202,7 +201,6 @@ async function handleAuthRedirect(){
   try{
     const user=await request("/auth/v1/user",{auth:true});
     const email=String(user.email||"").toLowerCase();
-    if(email!==ADMIN_EMAIL.toLowerCase())throw new Error("这个邀请邮箱与网页设置的管理员邮箱不一致");
     signedEmail=email;renderAuthPassword(email,type);
   }catch(e){accessToken="";signedEmail="";showNotice("邀请验证失败："+e.message+"。请重新发送邀请邮件后再试。")}
 }
@@ -213,8 +211,8 @@ function renderAuthPassword(email,type){
 }
 function renderLogin(){
   $("panelTitle").textContent="管理员登录";
-  $("adminContent").innerHTML=`<p class="hint">只有设置好的管理员邮箱可以新增、编辑或删除资料。</p><form id="loginForm"><div class="field"><label>管理员邮箱</label><input name="email" type="email" required autocomplete="username" value="${esc(ADMIN_EMAIL)}"></div><div class="field"><label>密码</label><input name="password" type="password" required autocomplete="current-password"></div><button class="primary wide">登录管理</button><p class="hint" id="loginError"></p></form>`;
-  $("loginForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),email=String(fd.get("email")).trim().toLowerCase(),password=String(fd.get("password"));const err=$("loginError");err.textContent="正在登录…";try{const d=await request("/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});if(email!==ADMIN_EMAIL.toLowerCase()||d.user?.email?.toLowerCase()!==ADMIN_EMAIL.toLowerCase())throw new Error("此邮箱不是设置的管理员邮箱");accessToken=d.access_token;signedEmail=email;renderAdmin()}catch(ex){err.textContent="登录失败："+ex.message}};
+  $("adminContent").innerHTML=`<p class="hint">请输入管理员邮箱和密码。数据库权限只允许指定的管理员账号新增、编辑或删除资料。</p><form id="loginForm" autocomplete="off"><div class="field"><label>管理员邮箱</label><input name="email" type="email" required autocomplete="off" placeholder="请输入管理员邮箱"></div><div class="field"><label>密码</label><input name="password" type="password" required autocomplete="off" placeholder="请输入密码"></div><button class="primary wide">登录管理</button><p class="hint" id="loginError"></p></form>`;
+  $("loginForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.currentTarget),email=String(fd.get("email")).trim().toLowerCase(),password=String(fd.get("password"));const err=$("loginError");err.textContent="正在登录…";try{const d=await request("/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});accessToken=d.access_token;signedEmail=String(d.user?.email||email).toLowerCase();renderAdmin()}catch(ex){err.textContent="登录失败："+ex.message}};
 }
 function renderAdmin(){
   $("panelTitle").textContent="管理资料";
