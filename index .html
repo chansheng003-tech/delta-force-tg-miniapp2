@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f8ff">
+  <title>三角洲护航 · Telegram Mini App 原型</title>
+  <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+  <style>
+    :root { color-scheme: light; --blue:#2469ee; --ink:#14213a; --muted:#8995aa; --line:#e5eaf2; --bg:#f5f7fb; --safe-bottom:env(safe-area-inset-bottom, 0px); }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+    .app { max-width:560px; min-height:100vh; margin:0 auto; padding-bottom:calc(80px + var(--safe-bottom)); background:#fff; }
+    .topbar { height:54px; display:flex; align-items:center; justify-content:space-between; padding:0 17px; background:#fff; position:sticky; top:0; z-index:5; border-bottom:1px solid #f0f2f6; }
+    .brand { font-size:18px; font-weight:850; letter-spacing:.2px; }
+    .brand small { display:block; font-size:10px; font-weight:550; color:#8b97aa; margin-top:1px; letter-spacing:.4px; }
+    .online { font-size:12px; color:#738198; display:flex; align-items:center; gap:6px; }
+    .dot { width:7px; height:7px; border-radius:50%; background:#24c47b; box-shadow:0 0 0 3px #e3f8ed; }
+    .hero { margin:14px 14px 13px; padding:17px 16px; border-radius:22px; min-height:112px; background:linear-gradient(120deg,#2d72f5,#2549d8); color:#fff; box-shadow:0 10px 24px #2254dc30; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .hero h1 { margin:0 0 7px; font-size:21px; line-height:1.2; }
+    .hero p { margin:0; font-size:13px; color:#dce7ff; }
+    .hero button { border:0; border-radius:15px; background:#fff; color:#2356dc; font-weight:800; padding:11px 13px; white-space:nowrap; box-shadow:0 4px 12px #183ca733; }
+    .heroIcon { width:48px; height:48px; flex:0 0 48px; border-radius:16px; display:grid; place-items:center; background:#ffffff29; font-size:24px; }
+    .search { margin:0 14px 12px; height:48px; border:1px solid #e0e7f1; border-radius:16px; display:flex; align-items:center; gap:10px; padding:0 14px; color:#8b98ad; background:#fff; }
+    .search span { font-size:20px; }
+    .search input { border:0; outline:0; width:100%; font-size:15px; color:var(--ink); background:transparent; }
+    .search input::placeholder { color:#97a2b4; }
+    .quick { display:flex; gap:9px; padding:0 14px 14px; overflow:auto; scrollbar-width:none; }
+    .quick::-webkit-scrollbar { display:none; }
+    .pill { flex:1; white-space:nowrap; border:1px solid #e3e8f0; border-radius:15px; padding:11px 12px; background:#fff; color:#28354b; font-size:13px; font-weight:700; text-align:center; }
+    .pill.active { color:#fff; background:var(--blue); border-color:var(--blue); box-shadow:0 6px 13px #2469ee2b; }
+    .filters { display:flex; justify-content:space-around; border-top:1px solid #f0f2f6; border-bottom:1px solid #edf0f5; padding:14px 7px; background:#fff; }
+    .filter { border:0; background:none; color:#344258; font-size:13px; font-weight:750; }
+    .filter::after { content:"⌄"; color:#97a3b5; padding-left:4px; }
+    .sectionHead { display:flex; align-items:baseline; justify-content:space-between; padding:15px 15px 9px; }
+    .sectionHead strong { font-size:16px; }
+    .sectionHead span { color:#929db0; font-size:11px; }
+    .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:0 10px; }
+    .card { overflow:hidden; background:#fff; border:1px solid #e9edf3; border-radius:17px; box-shadow:0 3px 12px #1928460b; }
+    .cover { height:126px; position:relative; display:flex; align-items:center; justify-content:center; background:linear-gradient(145deg,#c7d8f2,#778ead); }
+    .card:nth-child(2n) .cover { background:linear-gradient(145deg,#d9d1f6,#657aa9); }
+    .card:nth-child(3n) .cover { background:linear-gradient(145deg,#d6e7e2,#658e8b); }
+    .avatar { width:76px; height:76px; border-radius:23px; display:grid; place-items:center; background:#ffffffcf; border:2px solid #ffffffb0; font-size:31px; box-shadow:0 7px 18px #152a4430; }
+    .region { position:absolute; right:8px; top:8px; padding:5px 8px; background:#2872ef; color:#fff; border-radius:11px; font-size:10px; font-weight:750; }
+    .favorite { position:absolute; left:8px; top:8px; width:30px; height:30px; border:0; border-radius:50%; background:#18263c81; color:#fff; font-size:17px; }
+    .favorite.liked { color:#ff5277; background:#fff; }
+    .onlineTag { position:absolute; left:8px; bottom:8px; background:#fff; color:#2265e9; border-radius:10px; padding:4px 7px; font-size:10px; font-weight:800; }
+    .cardBody { padding:10px 10px 11px; }
+    .nameLine { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+    .name { font-weight:850; font-size:15px; }
+    .price { color:#1764e8; font-weight:900; font-size:16px; white-space:nowrap; }
+    .price small { font-size:10px; color:#8591a5; font-weight:600; }
+    .badges { display:flex; flex-wrap:wrap; gap:5px; margin:8px 0; }
+    .badge { font-size:10px; color:#2865c8; background:#eef5ff; border:1px solid #dceaff; padding:4px 6px; border-radius:8px; }
+    .badge.purple { color:#7446c6; background:#f6f0ff; border-color:#eadfff; }
+    .badge.green { color:#198761; background:#ebfbf4; border-color:#d2f4e4; }
+    .desc { color:#647187; font-size:11px; line-height:1.45; height:32px; overflow:hidden; }
+    .stats { display:flex; justify-content:space-between; align-items:center; color:#738096; font-size:10px; border-top:1px solid #f0f2f6; margin-top:8px; padding-top:8px; }
+    .stars { color:#f2a92c; font-weight:800; }
+    .viewBtn { display:block; width:100%; margin-top:9px; border:0; border-radius:10px; padding:8px; background:#edf4ff; color:#2265e9; font-weight:800; font-size:12px; }
+    .empty { display:none; text-align:center; color:#8793a7; font-size:13px; padding:28px 10px; }
+    .bottom { position:fixed; z-index:10; bottom:0; left:50%; transform:translateX(-50%); width:min(560px,100%); display:flex; justify-content:space-around; background:#fffffff2; backdrop-filter:blur(12px); border-top:1px solid #e9edf3; padding:9px 4px calc(8px + var(--safe-bottom)); }
+    .navItem { border:0; background:none; color:#8b97aa; font-size:10px; font-weight:700; display:grid; justify-items:center; gap:3px; min-width:58px; }
+    .navItem b { font-size:20px; line-height:1; }
+    .navItem.active { color:#2166ee; }
+    .toast { position:fixed; z-index:20; bottom:90px; left:50%; transform:translateX(-50%); padding:10px 14px; color:#fff; background:#1e2b42e8; border-radius:12px; font-size:13px; display:none; white-space:nowrap; }
+    @media (min-width:520px) { .cards { grid-template-columns:repeat(3,minmax(0,1fr)); } .cover { height:138px; } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">三角洲护航<small>DELTA FORCE · MINI APP</small></div>
+    <div class="online"><i class="dot"></i> 128 位队友在线</div>
+  </header>
+
+  <section class="hero">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="heroIcon">⌖</div>
+      <div><h1>附近的护航队友</h1><p>按地图和模式，快速找到合拍队友</p></div>
+    </div>
+    <button data-toast="正在寻找合适的队友…">快速匹配</button>
+  </section>
+
+  <label class="search"><span>⌕</span><input id="searchBox" type="search" placeholder="搜昵称 / 地图 / 服务标签"></label>
+
+  <div class="quick">
+    <button class="pill active" data-filter="online">● 今日在线</button>
+    <button class="pill" data-filter="deal">🎟 优惠中</button>
+    <button class="pill" data-filter="recommend">☆ 为你推荐</button>
+  </div>
+
+  <nav class="filters">
+    <button class="filter" data-toast="地图筛选：零号大坝 · 长弓溪谷 · 巴克什">地图</button>
+    <button class="filter" data-toast="模式筛选：机密 · 绝密 · 全模式">模式</button>
+    <button class="filter" data-toast="服务筛选：护航 · 带撤 · 教学">服务</button>
+    <button class="filter" data-toast="排序方式：评分 · 撤离率 · 价格">综合评价</button>
+  </nav>
+
+  <div class="sectionHead"><strong>推荐护航</strong><span>示例资料 · 点击卡片可预览</span></div>
+
+  <main class="cards" id="cards">
+    <article class="card" data-search="阿澈 零号大坝 机密 护航 带撤 教学" data-online="1" data-deal="1">
+      <div class="cover"><div class="avatar">🎧</div><span class="region">华东</span><button class="favorite" aria-label="收藏">♡</button><span class="onlineTag">在线接单</span></div>
+      <div class="cardBody"><div class="nameLine"><span class="name">阿澈</span><span class="price">¥28 <small>/局起</small></span></div>
+        <div class="badges"><span class="badge">零号大坝</span><span class="badge purple">机密</span><span class="badge green">护航</span></div>
+        <div class="desc">熟图稳撤，可语音沟通；支持路线讲解和物资规划。</div>
+        <div class="stats"><span class="stars">★ 4.98</span><span>完成 326 局</span><span>撤离率 91%</span></div>
+        <button class="viewBtn" data-toast="打开阿澈的服务详情">查看队友</button>
+      </div>
+    </article>
+
+    <article class="card" data-search="小满 长弓溪谷 绝密 带撤 教学" data-online="1" data-deal="0">
+      <div class="cover"><div class="avatar">🪖</div><span class="region">华南</span><button class="favorite" aria-label="收藏">♡</button><span class="onlineTag">在线接单</span></div>
+      <div class="cardBody"><div class="nameLine"><span class="name">小满</span><span class="price">¥35 <small>/局起</small></span></div>
+        <div class="badges"><span class="badge">长弓溪谷</span><span class="badge purple">绝密</span><span class="badge green">带撤</span></div>
+        <div class="desc">擅长路线规划和队伍配合，新手也可以边打边学。</div>
+        <div class="stats"><span class="stars">★ 4.95</span><span>完成 218 局</span><span>撤离率 88%</span></div>
+        <button class="viewBtn" data-toast="打开小满的服务详情">查看队友</button>
+      </div>
+    </article>
+
+    <article class="card" data-search="北辰 巴克什 机密 护航" data-online="1" data-deal="1">
+      <div class="cover"><div class="avatar">🛰️</div><span class="region">华北</span><button class="favorite" aria-label="收藏">♡</button><span class="onlineTag">在线接单</span></div>
+      <div class="cardBody"><div class="nameLine"><span class="name">北辰</span><span class="price">¥25 <small>/局起</small></span></div>
+        <div class="badges"><span class="badge">巴克什</span><span class="badge purple">机密</span><span class="badge green">护航</span></div>
+        <div class="desc">固定时段开黑，节奏稳，支持提前约时间和地图。</div>
+        <div class="stats"><span class="stars">★ 4.91</span><span>完成 184 局</span><span>撤离率 86%</span></div>
+        <button class="viewBtn" data-toast="打开北辰的服务详情">查看队友</button>
+      </div>
+    </article>
+
+    <article class="card" data-search="柚子 全地图 全模式 教学 陪练" data-online="0" data-deal="1">
+      <div class="cover"><div class="avatar">🎮</div><span class="region">华东</span><button class="favorite" aria-label="收藏">♡</button><span class="onlineTag">预约中</span></div>
+      <div class="cardBody"><div class="nameLine"><span class="name">柚子</span><span class="price">¥20 <small>/局起</small></span></div>
+        <div class="badges"><span class="badge">全地图</span><span class="badge purple">全模式</span><span class="badge green">教学</span></div>
+        <div class="desc">新手友好，可讲装备搭配、听声辨位和撤离路线。</div>
+        <div class="stats"><span class="stars">★ 4.89</span><span>完成 142 局</span><span>教学 96 次</span></div>
+        <button class="viewBtn" data-toast="打开柚子的服务详情">查看队友</button>
+      </div>
+    </article>
+  </main>
+  <div class="empty" id="empty">没有找到符合条件的队友</div>
+
+  <footer class="bottom">
+    <button class="navItem active"><b>⌂</b>首页</button>
+    <button class="navItem" data-toast="打开找护航"><b>⌕</b>找护航</button>
+    <button class="navItem" data-toast="登录后查看订单"><b>▤</b>订单</button>
+    <button class="navItem" data-toast="登录后查看收藏"><b>♡</b>收藏</button>
+    <button class="navItem" data-toast="打开个人中心"><b>♙</b>我的</button>
+  </footer>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+  (function () {
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      try { tg.setHeaderColor("#ffffff"); tg.setBackgroundColor("#f5f7fb"); } catch (e) {}
+    }
+    var toastNode = document.getElementById("toast");
+    var toastTimer;
+    function showToast(message) {
+      toastNode.textContent = message;
+      toastNode.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toastNode.style.display = "none"; }, 1800);
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+    }
+    document.querySelectorAll("[data-toast]").forEach(function (el) {
+      el.addEventListener("click", function () { showToast(el.getAttribute("data-toast")); });
+    });
+    document.querySelectorAll(".favorite").forEach(function (el) {
+      el.addEventListener("click", function () {
+        el.classList.toggle("liked");
+        el.textContent = el.classList.contains("liked") ? "♥" : "♡";
+        showToast(el.classList.contains("liked") ? "已收藏" : "已取消收藏");
+      });
+    });
+    var searchBox = document.getElementById("searchBox");
+    var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+    function filterCards() {
+      var query = searchBox.value.trim().toLowerCase();
+      var visible = 0;
+      cards.forEach(function (card) {
+        var match = (card.getAttribute("data-search") || "").toLowerCase().indexOf(query) >= 0;
+        card.style.display = match ? "" : "none";
+        if (match) visible++;
+      });
+      document.getElementById("empty").style.display = visible ? "none" : "block";
+    }
+    searchBox.addEventListener("input", filterCards);
+    document.querySelectorAll(".pill").forEach(function (button) {
+      button.addEventListener("click", function () {
+        document.querySelectorAll(".pill").forEach(function (b) { b.classList.remove("active"); });
+        button.classList.add("active");
+        showToast(button.textContent.trim() + "：筛选条件已切换");
+      });
+    });
+    document.querySelectorAll(".navItem").forEach(function (button) {
+      button.addEventListener("click", function () {
+        document.querySelectorAll(".navItem").forEach(function (b) { b.classList.remove("active"); });
+        button.classList.add("active");
+      });
+    });
+  })();
+</script>
+</body>
+</html>
